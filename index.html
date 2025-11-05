@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+  <link rel="manifest" href="manifest.json">
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("service-worker.js");
+}
+</script>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>DISCIPLINA - Guillem</title>
@@ -117,6 +123,12 @@ body{
       <div class="database-view" id="habitosList"></div>
       <button class="add-button" onclick="openPopup('habito')">+ Nuevo Hábito</button>
     </div>
+    <!-- Malos Hábitos -->
+    <div class="section">
+      <h3 class="section-title"><span class="section-icon">🚫</span> Malos Hábitos</h3>
+      <div id="malosHabitosList"></div>
+      <button onclick="openPopup('malHabito')">+ Nuevo Mal Hábito</button>
+    </div>
 
     <!-- Tienda -->
     <div class="section">
@@ -210,17 +222,22 @@ let state = {
     {id:idGen(),title:"Llamada cliente importante",tag:"ALTA",due:"Hoy",done:false},
     {id:idGen(),title:"Revisar propuesta partnership",tag:"MEDIA",due:"Esta semana",done:false}
   ],
+  malosHabitos:[
+    {id:idGen(),title:"Procrastinar en redes sociales",streak:5,avoid:false},
+    {id:idGen(),title:"Comer comida chatarra",streak:2,avoid:false},
+    {id:idGen(),title:"Saltarse el entrenamiento",streak:4,avoid:false}
+  ],
   habitos:[
     {id:idGen(),title:"Entrenar 1 hora",streak:7,tag:"Diario",area:"Salud & Fitness",done:false},
     {id:idGen(),title:"Leer 30 minutos",streak:14,tag:"Diario",area:"Aprendizaje",done:false},
     {id:idGen(),title:"Meditar 10 min",streak:3,tag:"Diario",area:"Salud Mental",done:false},
-    {id:idGen(),title:"Deep Work 2h",streak:21,tag:"Diario",area:"Carrera",done:false}
+    {id:idGen(),title:"Estudiar 2h",streak:21,tag:"Diario",area:"Carrera",done:false}
   ],
   tienda:[
     {id:idGen(),title:"Día libre total",cost:500,stock:2},
-    {id:idGen(),title:"Comida favorita sin guilt",cost:200,stock:-1},
-    {id:idGen(),title:"Libro nuevo",cost:300,stock:5},
-    {id:idGen(),title:"Upgrade herramienta work",cost:1000,stock:1},
+    {id:idGen(),title:"Netflix 1h",cost:200,stock:-1},
+    {id:idGen(),title:"Juego 1h ",cost:300,stock:5},
+    {id:idGen(),title:"Videos 1h",cost:1000,stock:1},
   ],
   proyectos:[
     {id:idGen(),title:"Lanzamiento producto ",status:"En Curso",area:"Carrera",deadline:"2025-12-30",progress:65},
@@ -289,7 +306,9 @@ function renderAreasVida(){
         <button onclick="openPopup('edit_area','${a.id}')"
         style="margin-left:auto;background:none;border:1px solid rgba(255,255,255,.25);color:#fff;padding:2px 8px;border-radius:6px;cursor:pointer;font-size:.75rem;">
           Editar ✏️
+          
         </button>
+        
       </div>`;
     el.appendChild(d);
   });
@@ -311,6 +330,23 @@ function renderPrioridades(){
           Editar ✏️
         </button>
       </div>`;
+    el.appendChild(d);
+  });
+}
+
+function renderMalosHabitos(){
+  const el=document.getElementById('malosHabitosList'); el.innerHTML='';
+  state.malosHabitos.forEach(m=>{
+    const d=document.createElement('div'); d.className='database-item';
+    d.innerHTML = `
+      <div class="item-title">
+        <label>
+          <input type="checkbox" data-id="${m.id}" class="checkbox-mal" ${m.avoid?'checked':''}>
+          NO hice: <b>${m.title}</b> <span style="opacity:.7">🔥 ${m.streak}</span>
+        </label>
+      </div>
+      <button onclick="openPopup('edit_malHabito','${m.id}')">Editar ✏️</button>
+    `;
     el.appendChild(d);
   });
 }
@@ -436,8 +472,8 @@ function renderStats(){
 
 /* initial render */
 function renderAll(){
-  renderHearts(); renderAreasVida(); renderPrioridades(); renderHabitos(); renderTienda();
-  renderProyectos(); renderPendientes(); renderMetas(); renderStats();
+  renderHearts(); renderAreasVida(); renderPrioridades(); renderHabitos(); renderMalosHabitos();
+  renderProyectos(); renderPendientes(); renderMetas(); renderTienda(); renderStats();
   saveAll();
 }
 renderAll();
@@ -447,17 +483,55 @@ renderAll();
    -------------------- */
 
 /* Popup system (style 1: cristal) */
+
 function openPopup(type, payload){ 
-  const popup = document.getElementById('popup');
+   const popup = document.getElementById('popup');
+   popup.style.display = 'flex';
   const title = document.getElementById('popupTitle');
   const fields = document.getElementById('popupFields');
   const saveBtn = document.getElementById('popupSave');
   const deleteBtn = document.getElementById('popupDelete');
 deleteBtn.style.display = 'inline-block';
 deleteBtn.onclick = ()=>{
-  if(confirm("¿Seguro que quieres eliminar esto?")){
-    // Aquí metemos la eliminación según la entidad
+  if(!payload) return;
+  if(!confirm("¿Seguro que quieres eliminar esto?")) return;
+
+  switch(type){
+    case 'edit_area':
+      state.areasVida = state.areasVida.filter(x=>x.id!==payload);
+      break;
+
+    case 'edit_prioridad':
+      state.prioridades = state.prioridades.filter(x=>x.id!==payload);
+      break;
+
+    case 'edit_habito':
+      state.habitos = state.habitos.filter(x=>x.id!==payload);
+      break;
+
+    case 'edit_malHabito':
+      state.malosHabitos = state.malosHabitos.filter(x=>x.id!==payload);
+      break;
+
+    case 'edit_tienda':
+      state.tienda = state.tienda.filter(x=>x.id!==payload);
+      break;
+
+    case 'edit_proyecto':
+      state.proyectos = state.proyectos.filter(x=>x.id!==payload);
+      break;
+
+    case 'edit_pendiente':
+      state.pendientes = state.pendientes.filter(x=>x.id!==payload);
+      break;
+
+    case 'edit_meta':
+      state.metas = state.metas.filter(x=>x.id!==payload);
+      break;
   }
+
+  closePopup();
+  renderAll();
 };
 
   
@@ -531,6 +605,7 @@ deleteBtn.onclick = ()=>{
     a.title=t;
     closePopup(); renderAll();
   };
+  
 }
 
   else if(type==='habito'){
@@ -539,12 +614,77 @@ deleteBtn.onclick = ()=>{
     saveBtn.onclick = ()=>{ const t=document.getElementById('h_title').value.trim(); if(!t) return alert('Pon título'); state.habitos.unshift({id:idGen(),title:t,streak:0,tag:'Diario',area:document.getElementById('h_area').value||'',done:false}); closePopup(); renderAll();};
   }
   else if(type==='edit_habito'){
-    const h = state.habitos.find(x=>x.id===payload);
-    if(!h) return alert('Hábito no encontrado');
-    title.textContent='Editar Hábito';
-    fields.innerHTML = `<input id="h_title" placeholder="Título" style="..." value="${h.title}"/><input id="h_area" placeholder="Área asociada" style="..." value="${h.area}"/>`;
-    saveBtn.onclick = ()=>{ const t=document.getElementById('h_title').value.trim(); if(!t) return alert('Pon título'); h.title=t; h.area=document.getElementById('h_area').value||''; closePopup(); renderAll();};
-  }
+  const h = state.habitos.find(x=>x.id===payload);
+  if(!h) return alert('Hábito no encontrado');
+
+  title.textContent = 'Registrar hábito';
+  fields.innerHTML = `
+    <div style="color:#fff; font-size:1rem; margin-bottom:10px;">
+      ${h.title} <span style="opacity:.6;">(${h.area||'Sin área'})</span>
+    </div>
+
+    <label style="display:flex;align-items:center;gap:8px;margin-top:12px;">
+      <input type="checkbox" id="h_done" ${h.done?'checked':''} style="width:20px;height:20px;">
+      <span style="color:#fff;">Lo hice hoy ✅</span>
+    </label>
+
+    <button id="deleteBtn" style="margin-top:20px;width:100%;background:#ff3b30;border:none;color:white;padding:8px;border-radius:6px;cursor:pointer;">
+      Eliminar hábito 🗑️
+    </button>
+  `;
+
+  // Guardar cambios
+  saveBtn.onclick = ()=>{
+    const wasDone = h.done;
+    h.done = document.getElementById('h_done').checked;
+
+    // Racha +1 si hoy se marcó y antes no
+    if(h.done && !wasDone) h.streak++;
+    // Si se desmarca, no bajamos la racha (opcional: dime si quieres que se reinicie)
+    
+    closePopup();
+    renderAll();
+  };
+
+  // Eliminar
+  document.getElementById('deleteBtn').onclick = ()=>{
+    state.habitos = state.habitos.filter(x=>x.id !== payload);
+    closePopup();
+    renderAll();
+  };
+}
+  else if(type==='malHabito'){ 
+  title.textContent='Nuevo Mal Hábito';
+  fields.innerHTML = `<input id="h_title" placeholder="Título" style="..."/><input id="h_area" placeholder="Área asociada" style="..."/>`;
+  saveBtn.onclick = ()=>{ const t=document.getElementById('h_title').value.trim(); if(!t) return alert('Pon título'); state.malosHabitos.unshift({id:idGen(),title:t,streak:0,tag:'Diario',area:document.getElementById('h_area').value||'',avoid:false}); closePopup(); renderAll();};
+}
+  else if(type==='edit_malHabito'){
+  const h = state.malosHabitos.find(x=>x.id===payload);
+  if(!h) return alert('Mal hábito no encontrado');
+
+  title.textContent = 'Editar Mal Hábito';
+  fields.innerHTML = `
+    <input id="h_title" placeholder="Título" style="..." value="${h.title}"/>
+    <input id="h_area" placeholder="Área asociada" style="..." value="${h.area}"/>
+    <input id="h_tag" placeholder="Etiqueta" style="..." value="${h.tag}"/>
+  `;
+
+  // Guardar cambios
+
+  saveBtn.onclick = ()=>{
+    h.title = document.getElementById('h_title').value.trim();
+    h.area = document.getElementById('h_area').value.trim();
+    h.tag = document.getElementById('h_tag').value;
+    h.done = document.getElementById('h_done').checked;
+    closePopup(); renderAll();
+  };
+
+  // Eliminar
+  document.getElementById('deleteBtn').onclick = ()=>{
+    state.habitos = state.habitos.filter(x=>x.id!==payload);
+    closePopup(); renderAll();
+  };
+}
   else if(type==='prioridad'){
     title.textContent='Nueva Prioridad';
     fields.innerHTML = `<input id="pr_title" placeholder="Título" style="..."/><select id="pr_tag"><option>URGENTE</option><option>ALTA</option><option>MEDIA</option><option>BAJA</option></select>`;
@@ -556,7 +696,9 @@ deleteBtn.onclick = ()=>{
     title.textContent='Editar Prioridad';
     fields.innerHTML = `<input id="pr_title" placeholder="Título" style="..." value="${p.title}"/><select id="pr_tag"><option ${p.tag==='URGENTE'?'selected':''}>URGENTE</option><option ${p.tag==='ALTA'?'selected':''}>ALTA</option><option ${p.tag==='MEDIA'?'selected':''}>MEDIA</option><option ${p.tag==='BAJA'?'selected':''}>BAJA</option></select>`;
     saveBtn.onclick = ()=>{ const t=document.getElementById('pr_title').value.trim(); if(!t) return alert('Pon título'); p.title=t; p.tag=document.getElementById('pr_tag').value; closePopup(); renderAll();};
+
   }
+  
   else if(type==='pendiente'){
     title.textContent='Nueva Tarea';
     fields.innerHTML=`<input id="t_title" placeholder="Título" style="..."/><input id="t_proj" placeholder="Proyecto (opcional)" style="..."/>`;
