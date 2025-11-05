@@ -1,0 +1,15 @@
+{
+  "name": "DISCIPLINA",
+  "short_name": "DISCIPLINA",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0d0f1c",
+  "theme_color": "#0d0f1c",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
