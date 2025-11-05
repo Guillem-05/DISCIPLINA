@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>DISCIPLINA - Guillem</title>
+<style>
+/* --- Reset / base --- */
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family: -apple-system,BlinkMacSystemFont,'Segoe UI','Roboto',sans-serif;
+  background: linear-gradient(135deg,#0f0f0f 0%,#1a1a2e 100%);
+  color:#e0e0e0;padding:18px;min-height:100vh;
+}
+.container{max-width:1100px;margin:0 auto;}
+.header{background:linear-gradient(135deg,#ff6b6b 0%,#ee5a6f 100%);padding:22px;border-radius:14px;margin-bottom:20px;box-shadow:0 8px 32px rgba(255,107,107,0.25)}
+.character-info{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.character-name{font-size:1.9rem;font-weight:800;color:#fff;text-shadow:2px 2px 8px rgba(0,0,0,.3)}
+.health-bar{display:flex;gap:6px;align-items:center}
+.heart{font-size:1.4rem;color:#ff1744;filter:drop-shadow(0 2px 4px rgba(0,0,0,.3));animation:heartbeat 1.5s ease-in-out infinite}
+@keyframes heartbeat{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.motto{margin-top:12px;font-size:0.95rem;font-style:italic;color:rgba(255,255,255,.92);text-align:center;font-weight:500}
+
+/* grid & sections */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:18px;margin-bottom:18px}
+.section{background:rgba(30,30,45,.82);backdrop-filter:blur(8px);border-radius:10px;padding:18px;border:1px solid rgba(255,255,255,.06);transition:all .25s}
+.section:hover{transform:translateY(-4px);box-shadow:0 10px 30px rgba(0,0,0,.45);border-color:rgba(255,107,107,.22)}
+.section-title{font-size:1.15rem;font-weight:700;margin-bottom:12px;color:#ff6b6b;display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:2px solid rgba(255,107,107,.12)}
+.database-view{background:rgba(20,20,30,.45);border-radius:8px;padding:12px;margin-bottom:12px}
+.database-item{background:rgba(40,40,55,.6);padding:10px 12px;margin-bottom:10px;border-radius:8px;border-left:3px solid #ff6b6b;transition:all .18s;cursor:pointer;display:flex;flex-direction:column}
+.database-item:hover{background:rgba(50,50,65,.86);transform:translateX(4px)}
+.item-title{font-weight:600;color:#fff;margin-bottom:6px}
+.item-meta{font-size:.84rem;color:#aaa;display:flex;gap:10px;flex-wrap:wrap}
+.tag{background:rgba(255,107,107,.16);color:#ff6b6b;padding:4px 10px;border-radius:12px;font-size:.78rem;font-weight:700}
+.progress-bar{width:100%;height:8px;background:rgba(255,255,255,.06);border-radius:6px;overflow:hidden;margin-top:8px}
+.progress-fill{height:100%;background:linear-gradient(90deg,#ff6b6b,#ee5a6f);transition:width .35s}
+
+/* stats */
+.stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.stat-card{background:rgba(40,40,55,.6);padding:14px;border-radius:8px;text-align:center;border:1px solid rgba(255,107,107,.12)}
+.stat-value{font-size:1.6rem;font-weight:800;color:#ff6b6b;margin-bottom:6px}
+.stat-label{font-size:.82rem;color:#bdbdbd;text-transform:uppercase;letter-spacing:1px}
+
+/* buttons */
+.add-button{background:linear-gradient(135deg,#ff6b6b,#ee5a6f);color:white;border:none;padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer;width:100%;font-size:.98rem;transition:all .2s}
+.add-button:hover{transform:translateY(-4px);box-shadow:0 8px 26px rgba(255,107,107,.25)}
+
+/* danger zone */
+.danger-zone{background:linear-gradient(135deg,rgba(139,0,0,.14),rgba(178,34,34,.12));border:2px solid #8b0000;border-radius:10px;padding:16px;margin-top:18px}
+.danger-title{color:#ff4444;font-size:1.05rem;font-weight:700;margin-bottom:8px;display:flex;gap:10px;align-items:center}
+
+/* small form / popup (glass) */
+.popup-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:999}
+.popup-card{background:rgba(255,255,255,.06);border-radius:12px;padding:16px;width:min(520px,92%);border:1px solid rgba(255,255,255,.06)}
+
+/* flame (racha) */
+.flame{font-size:1rem;color:#ff944d;animation:flicker 1s infinite;margin-top:6px}
+@keyframes flicker{0%{opacity:1}50%{opacity:.6}100%{opacity:1}}
+
+/* responsive */
+@media(max-width:720px){.grid{grid-template-columns:1fr}.character-name{font-size:1.4rem}}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="character-info">
+      <div>
+        <div class="character-name">⚔️ Guillem</div>
+        <div class="health-bar" id="healthBar">
+          <!-- hearts injected -->
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div id="hpDisplay" style="font-size:1.1rem;font-weight:800;color:#fff">HP: 1000/1000</div>
+        <div id="lvlXp" style="color:rgba(255,255,255,.85);margin-top:6px;">Nivel 1 • XP: 0/1000</div>
+      </div>
+    </div>
+    <div class="motto">"Sin ruido. Sin apps extra. Solo disciplina, claridad y avance visible día tras día."</div>
+  </div>
+
+  <!-- Flow -->
+  <div style="display:flex;justify-content:center;gap:10px;align-items:center;margin:14px 0;flex-wrap:wrap">
+    <div style="background:rgba(40,40,55,.6);padding:8px 14px;border-radius:10px;color:#ff6b6b;font-weight:700">🎯 METAS</div>
+    <div style="color:#ff6b6b">→</div>
+    <div style="background:rgba(40,40,55,.6);padding:8px 14px;border-radius:10px;color:#ff6b6b;font-weight:700">📁 PROYECTOS</div>
+    <div style="color:#ff6b6b">→</div>
+    <div style="background:rgba(40,40,55,.6);padding:8px 14px;border-radius:10px;color:#ff6b6b;font-weight:700">✅ PENDIENTES</div>
+    <div style="color:#ff6b6b">→</div>
+    <div style="background:rgba(40,40,55,.6);padding:8px 14px;border-radius:10px;color:#ff6b6b;font-weight:700">🔄 HÁBITOS</div>
+    <div style="color:#ff6b6b">→</div>
+    <div style="background:rgba(40,40,55,.6);padding:8px 14px;border-radius:10px;color:#ff6b6b;font-weight:700">📊 STATS</div>
+  </div>
+
+  <!-- Grid -->
+  <div class="grid">
+
+    <!-- Áreas de Vida -->
+    <div class="section">
+      <h3 class="section-title"><span class="section-icon">🌍</span> Áreas de Vida</h3>
+      <div class="database-view" id="areasVidaList"></div>
+      <button class="add-button" onclick="openPopup('area')">+ Nueva Área</button>
+    </div>
+
+    <!-- Prioridades -->
+    <div class="section">
+      <h3 class="section-title"><span class="section-icon">🎯</span> Prioridades</h3>
+      <div class="database-view" id="prioridadesList"></div>
+      <button class="add-button" onclick="openPopup('prioridad')">+ Nueva Prioridad</button>
+    </div>
+
+    <!-- Hábitos -->
+    <div class="section">
+      <h3 class="section-title"><span class="section-icon">🔄</span> Hábitos</h3>
+      <div class="database-view" id="habitosList"></div>
+      <button class="add-button" onclick="openPopup('habito')">+ Nuevo Hábito</button>
+    </div>
+
+    <!-- Tienda -->
+    <div class="section">
+      <h3 class="section-title"><span class="section-icon">🏪</span> La Tiendita</h3>
+      <div class="database-view" id="tiendaList"></div>
+      <button class="add-button" onclick="openPopup('tienda')">+ Nueva Recompensa</button>
+    </div>
+
+    <!-- Stats - General -->
+    <div class="section">
+      <h3 class="section-title"><span class="section-icon">📊</span> Stats - General</h3>
+      <div class="stats-grid" id="statsGeneralGrid"></div>
+    </div>
+
+    <!-- Stats - Rendimiento -->
+    <div class="section">
+      <h3 class="section-title"><span class="section-icon">⚡</span> Stats - Rendimiento</h3>
+      <div class="stats-grid" id="statsRendGrid"></div>
+    </div>
+
+    <!-- Proyectos (full width) -->
+    <div class="section" style="grid-column:1 / -1">
+      <h3 class="section-title"><span class="section-icon">📁</span> Proyectos</h3>
+      <div class="database-view" id="proyectosList"></div>
+      <button class="add-button" onclick="openPopup('proyecto')">+ Nuevo Proyecto</button>
+    </div>
+
+    <!-- Pendientes -->
+    <div class="section" style="grid-column:1 / -1">
+      <h3 class="section-title"><span class="section-icon">✅</span> Pendientes</h3>
+      <div class="database-view" id="pendientesList"></div>
+      <button class="add-button" onclick="openPopup('pendiente')">+ Nueva Tarea</button>
+    </div>
+
+    <!-- Metas -->
+    <div class="section" style="grid-column:1 / -1">
+      <h3 class="section-title"><span class="section-icon">🎯</span> Metas</h3>
+      <div class="database-view" id="metasList"></div>
+      <button class="add-button" onclick="openPopup('meta')">+ Nueva Meta</button>
+    </div>
+
+  </div>
+
+  <!-- Zona Peligrosa -->
+  <div class="danger-zone">
+    <div class="danger-title">⚠️ Zona Peligrosa</div>
+    <p style="color:#bbb;margin-bottom:10px">Acciones irreversibles. Úsalas con cuidado.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="danger-button" onclick="clearCompletedHabits()">Limpiar Hábitos Completados</button>
+      <button class="danger-button" onclick="archiveCompletedProjects()">Archivar Proyectos Completados</button>
+      <button class="danger-button" onclick="totalReset()">🔥 Reset Total del Sistema</button>
+      <button class="danger-button" onclick="resetAllStats()">🔄 Resetear Estadísticas</button>
+    </div>
+    <div style="margin-top:12px;color:#999;font-size:.9em">"Recuerda, cada pequeño paso cuenta en tu viaje de mejora personal."</div>
+  </div>
+
+</div>
+
+<!-- POPUP (glass) -->
+<div id="popup" style="display:none" class="popup-backdrop">
+  <div class="popup-card" id="popupCard">
+    <h3 id="popupTitle" style="margin-bottom:10px"></h3>
+    <div id="popupFields"></div>
+    <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end">
+      <button onclick="closePopup()" style="background:transparent;border:1px solid rgba(255,255,255,.08);padding:8px 12px;border-radius:8px;color:#fff">Cancelar</button>
+      <button id="popupSave" class="add-button">Guardar</button>
+      <button id="popupDelete" style="display:none;margin-right:auto;background:#ff4747;border:none;color:#fff;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:.8rem;">
+  Eliminar 🗑
+</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* --------------------
+   Data & persistencia
+   -------------------- */
+const STORAGE_KEY = "disciplina_v1";
+let state = {
+  character:{name:"Guillem",hp:1000,maxHp:1000,level:1,xp:0,maxXp:1000},
+  stats:{habitsCompleted:28,currentStreak:7,tasksThisWeek:12,activeProjects:3,completionRate:94,deepWorkWeekly:18,productivityMultiplier:2.1,totalXp:850},
+  vidas:10, xp:0, nivel:1, racha:0,
+  areasVida:[
+    {id:idGen(),title:"Salud & Fitness",active:true,level:8,progress:80},
+    {id:idGen(),title:"Carrera",active:true,level:7,progress:70},
+    {id:idGen(),title:"Aprendizaje & Skill",active:true,level:9,progress:90},
+    {id:idGen(),title:"Relaciones",active:true,level:8,progress:60}
+  ],
+  prioridades:[
+    {id:idGen(),title:"Terminar proyecto principal",tag:"URGENTE",due:"Esta semana",done:false},
+    {id:idGen(),title:"Llamada cliente importante",tag:"ALTA",due:"Hoy",done:false},
+    {id:idGen(),title:"Revisar propuesta partnership",tag:"MEDIA",due:"Esta semana",done:false}
+  ],
+  habitos:[
+    {id:idGen(),title:"Entrenar 1 hora",streak:7,tag:"Diario",area:"Salud & Fitness",done:false},
+    {id:idGen(),title:"Leer 30 minutos",streak:14,tag:"Diario",area:"Aprendizaje",done:false},
+    {id:idGen(),title:"Meditar 10 min",streak:3,tag:"Diario",area:"Salud Mental",done:false},
+    {id:idGen(),title:"Deep Work 2h",streak:21,tag:"Diario",area:"Carrera",done:false}
+  ],
+  tienda:[
+    {id:idGen(),title:"Día libre total",cost:500,stock:2},
+    {id:idGen(),title:"Comida favorita sin guilt",cost:200,stock:-1},
+    {id:idGen(),title:"Libro nuevo",cost:300,stock:5},
+    {id:idGen(),title:"Upgrade herramienta work",cost:1000,stock:1},
+  ],
+  proyectos:[
+    {id:idGen(),title:"Lanzamiento producto ",status:"En Curso",area:"Carrera",deadline:"2025-12-30",progress:65},
+    {id:idGen(),title:"Programa entrenamiento 12 semanas",status:"En Curso",area:"Salud & Fitness",deadline:"2026-02-15",progress:33},
+    {id:idGen(),title:"Certificación profesional",status:"Planificado",area:"Aprendizaje & Skill",deadline:"2026-03-31",progress:15}
+  ],
+  pendientes:[
+    {id:idGen(),title:"Finalizar Trabajos y Estudiar",priority:"HOY",project:"Lanzamiento producto ",eta:"2h",done:false},
+    {id:idGen(),title:"Revisar Tareas",priority:"HOY",project:"Lanzamiento producto ",eta:"1h",done:false},
+    {id:idGen(),title:"Actualizar plan de contenido",priority:"COMPLETADO",project:"Lanzamiento producto ",eta:"45min",done:true},
+    {id:idGen(),title:"Investigar nuevas herramientas",priority:"Esta semana",project:"Sin proyecto",eta:"30min",done:false},
+    {id:idGen(),title:"Estudiar",priority:"Esta semana",project:"Sin proyecto",eta:"30min",done:false}
+],
+  metas:[
+    {id:idGen(),title:"Sacarse el curso",when:"2027",area:"Carrera",projectsLinked:1,progress:42},
+    {id:idGen(),title:"Alcanzar los 80kg",when:"2026 ",area:"Salud & Fitness",projectsLinked:1,progress:58},
+    {id:idGen(),title:"Completar 3 certificaciones profesionales",when:"2025 Anual",area:"Aprendizaje & Skill",projectsLinked:1,progress:25},
+    {id:idGen(),title:"Viajar a algun sitio nuevo",when:"2025 Anual",area:"Experiencias",projectsLinked:0,progress:0}
+  ],
+  historial: JSON.parse(localStorage.getItem("disciplina_historial")||"[]"),
+  ultimaRecompensa: localStorage.getItem("disciplina_ultimaRecompensa")||""
+};
+
+function saveAll(){
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+  localStorage.setItem("disciplina_historial",JSON.stringify(state.historial));
+  localStorage.setItem("disciplina_ultimaRecompensa",state.ultimaRecompensa||"");
+}
+
+/* load */
+(function(){
+  const s = localStorage.getItem(STORAGE_KEY);
+  if(s) {
+    try{ const parsed = JSON.parse(s); state = Object.assign(state, parsed); }catch(e){}
+  }
+})();
+
+/* utilities */
+function idGen(){ return 'id'+Math.random().toString(36).slice(2,9); }
+function clamp(v,min,max){ return Math.max(min,Math.min(max,v)); }
+
+/* --- Rendering --- */
+function renderHearts(){
+  const hb = document.getElementById('healthBar');
+  hb.innerHTML = '';
+  const hearts = Math.min(11, Math.ceil(state.vidas/1)); // show up to 11 icons for aesthetics
+  for(let i=0;i<hearts;i++){
+    const s = document.createElement('span'); s.className='heart'; s.textContent='❤️';
+    hb.appendChild(s);
+  }
+  document.getElementById('hpDisplay').textContent = `HP: ${state.character.hp}/${state.character.maxHp}`;
+  document.getElementById('lvlXp').textContent = `Nivel ${state.nivel} • XP: ${state.xp}/${50}`;
+}
+
+/* render lists */
+function renderAreasVida(){
+  const el = document.getElementById('areasVidaList'); 
+  el.innerHTML='';
+  state.areasVida.forEach(a=>{
+    const d = document.createElement('div'); 
+    d.className='database-item';
+    d.innerHTML = `
+      <div class="item-title">${a.title}</div>
+      <div class="item-meta">
+        <span>Nivel: ${a.level}</span>
+        <button onclick="openPopup('edit_area','${a.id}')"
+        style="margin-left:auto;background:none;border:1px solid rgba(255,255,255,.25);color:#fff;padding:2px 8px;border-radius:6px;cursor:pointer;font-size:.75rem;">
+          Editar ✏️
+        </button>
+      </div>`;
+    el.appendChild(d);
+  });
+}
+
+
+function renderPrioridades(){
+  const el = document.getElementById('prioridadesList'); 
+  el.innerHTML='';
+  state.prioridades.forEach(p=>{
+    const d = document.createElement('div'); 
+    d.className='database-item';
+    d.innerHTML = `
+      <div class="item-title">${p.title}</div>
+      <div class="item-meta">
+        <span class="tag">${p.tag}</span>
+        <button onclick="openPopup('edit_prioridad','${p.id}')"
+        style="margin-left:auto;background:none;border:1px solid rgba(255,255,255,.25);color:#fff;padding:2px 8px;border-radius:6px;cursor:pointer;font-size:.75rem;">
+          Editar ✏️
+        </button>
+      </div>`;
+    el.appendChild(d);
+  });
+}
+
+
+function renderHabitos(){
+  const el = document.getElementById('habitosList'); el.innerHTML='';
+  state.habitos.forEach(h=>{
+    const d = document.createElement('div'); d.className='database-item';
+    const checked = h.done? 'checked':'';
+    d.innerHTML = `
+  <div class="item-title">
+    <label>
+      <input type="checkbox" class="checkbox-hab" data-id="${h.id}" ${checked}>
+      ${h.title} <span class="habit-streak">🔥 ${h.streak} días</span>
+    </label>
+  </div>
+  <div class="item-meta">
+    <span class="tag">${h.tag}</span><span>${h.area}</span>
+    <button onclick="openPopup('edit_habito','${h.id}')" style="margin-left:auto;background:none;border:1px solid rgba(255,255,255,.25);color:#fff;padding:2px 8px;border-radius:6px;cursor:pointer;font-size:.75rem;">Editar ✏️</button>
+  </div>`;
+    // swipe: add touch handlers for mobile quick complete (B)
+    attachSwipeHandlers(d,h.id,'habito');
+    el.appendChild(d);
+  });
+}
+
+function renderTienda(){
+  const el = document.getElementById('tiendaList'); 
+  el.innerHTML='';
+  state.tienda.forEach(i=>{
+    const d = document.createElement('div'); 
+    d.className='database-item';
+    d.innerHTML = `
+      <div class="item-title">${i.title}</div>
+      <div class="item-meta">
+        <span>${i.cost} XP</span>
+        <button onclick="openPopup('edit_tienda','${i.id}')"
+        style="margin-left:auto;background:none;border:1px solid rgba(255,255,255,.25);color:#fff;padding:2px 8px;border-radius:6px;cursor:pointer;font-size:.75rem;">
+          Editar ✏️
+        </button>
+      </div>`;
+    el.appendChild(d);
+  });
+}
+
+
+function renderProyectos(){
+  const el = document.getElementById('proyectosList'); 
+  el.innerHTML='';
+  state.proyectos.forEach(p=>{
+    const d = document.createElement('div'); 
+    d.className='database-item';
+    d.innerHTML = `
+      <div class="item-title">${p.title}</div>
+      <div class="item-meta">
+        <span>${p.area}</span><span>${p.status}</span>
+        <button onclick="openPopup('edit_proyecto','${p.id}')"
+        style="margin-left:auto;background:none;border:1px solid rgba(255,255,255,.25);color:#fff;padding:2px 8px;border-radius:6px;cursor:pointer;font-size:.75rem;">
+          Editar ✏️
+        </button>
+      </div>`;
+    el.appendChild(d);
+  });
+}
+
+
+function renderPendientes(){
+  const el = document.getElementById('pendientesList'); 
+  el.innerHTML='';
+  state.pendientes.forEach(t=>{
+    const d = document.createElement('div'); 
+    d.className='database-item';
+    d.innerHTML = `
+      <div class="item-title">${t.title}</div>
+      <div class="item-meta">
+        <span>${t.project}</span>
+        <button onclick="openPopup('edit_pendiente','${t.id}')"
+        style="margin-left:auto;background:none;border:1px solid rgba(255,255,255,.25);color:#fff;padding:2px 8px;border-radius:6px;cursor:pointer;font-size:.75rem;">
+          Editar ✏️
+        </button>
+      </div>`;
+    el.appendChild(d);
+  });
+}
+
+
+
+function renderMetas(){
+  const el = document.getElementById('metasList'); 
+  el.innerHTML='';
+  state.metas.forEach(m=>{
+    const d = document.createElement('div'); 
+    d.className='database-item';
+    d.innerHTML = `
+      <div class="item-title">${m.title}</div>
+      <div class="item-meta">
+        <span>${m.when}</span>
+        <button onclick="openPopup('edit_meta','${m.id}')"
+        style="margin-left:auto;background:none;border:1px solid rgba(255,255,255,.25);color:#fff;padding:2px 8px;border-radius:6px;cursor:pointer;font-size:.75rem;">
+          Editar ✏️
+        </button>
+      </div>`;
+    el.appendChild(d);
+  });
+}
+
+
+function renderStats(){
+  document.getElementById('statsGeneralGrid').innerHTML = `
+    <div class="stat-card"><div class="stat-value">${state.stats.habitsCompleted}</div><div class="stat-label">Hábitos Completados</div></div>
+    <div class="stat-card"><div class="stat-value">${state.racha}</div><div class="stat-label">Racha Actual</div></div>
+    <div class="stat-card"><div class="stat-value">${state.stats.tasksThisWeek}</div><div class="stat-label">Tareas Esta Semana</div></div>
+    <div class="stat-card"><div class="stat-value">${state.stats.activeProjects}</div><div class="stat-label">Proyectos Activos</div></div>
+  `;
+  document.getElementById('statsRendGrid').innerHTML = `
+    <div class="stat-card"><div class="stat-value">${state.stats.completionRate}%</div><div class="stat-label">Tasa Completado</div></div>
+    <div class="stat-card"><div class="stat-value">${state.stats.deepWorkWeekly}h</div><div class="stat-label">Deep Work Semanal</div></div>
+    <div class="stat-card"><div class="stat-value">${state.stats.productivityMultiplier}x</div><div class="stat-label">Productividad vs Mes Ant.</div></div>
+    <div class="stat-card"><div class="stat-value">${state.stats.totalXp}</div><div class="stat-label">XP Total</div></div>
+  `;
+}
+
+/* initial render */
+function renderAll(){
+  renderHearts(); renderAreasVida(); renderPrioridades(); renderHabitos(); renderTienda();
+  renderProyectos(); renderPendientes(); renderMetas(); renderStats();
+  saveAll();
+}
+renderAll();
+
+/* --------------------
+   Interactions
+   -------------------- */
+
+/* Popup system (style 1: cristal) */
+function openPopup(type, payload){ 
+  const popup = document.getElementById('popup');
+  const title = document.getElementById('popupTitle');
+  const fields = document.getElementById('popupFields');
+  const saveBtn = document.getElementById('popupSave');
+  const deleteBtn = document.getElementById('popupDelete');
+deleteBtn.style.display = 'inline-block';
+deleteBtn.onclick = ()=>{
+  if(confirm("¿Seguro que quieres eliminar esto?")){
+    // Aquí metemos la eliminación según la entidad
+  }
+};
+
+  
+  popup.style.display='flex';
+  fields.innerHTML='';
+  
+  // configure by type
+  if(type==='proyecto'){
+    title.textContent='Nuevo Proyecto';
+    fields.innerHTML = `<input id="p_title" placeholder="Título" style="width:100%;padding:8px;border-radius:8px;margin-bottom:8px;background:rgba(0,0,0,.25);border:none;color:#fff"/>
+      <input id="p_area" placeholder="Área (ej: Carrera)" style="width:100%;padding:8px;border-radius:8px;margin-bottom:8px;background:rgba(0,0,0,.25);border:none;color:#fff"/>
+      <input id="p_deadline" placeholder="Deadline (YYYY-MM-DD)" style="width:100%;padding:8px;border-radius:8px;background:rgba(0,0,0,.25);border:none;color:#fff"/>`;
+    saveBtn.onclick = ()=>{ const t=document.getElementById('p_title').value.trim(); if(!t) return alert('Pon título'); state.proyectos.unshift({id:idGen(),title:t,status:'En Curso',area:document.getElementById('p_area').value||'Sin área',deadline:document.getElementById('p_deadline').value||'',progress:0}); closePopup(); renderAll();};
+  }
+  else if(type==='edit_proyecto'){
+  const p = state.proyectos.find(x=>x.id===payload);
+  if(!p) return alert('Proyecto no encontrado');
+  title.textContent='Editar Proyecto';
+
+  fields.innerHTML = `
+    <input id="p_title" placeholder="Título" style="width:100%;padding:8px;border-radius:8px;margin-bottom:8px;background:rgba(0,0,0,.25);border:none;color:#fff" value="${p.title}"/>
+    <input id="p_area" placeholder="Área (ej: Carrera)" style="width:100%;padding:8px;border-radius:8px;margin-bottom:8px;background:rgba(0,0,0,.25);border:none;color:#fff" value="${p.area}"/>
+    <input id="p_deadline" placeholder="Deadline (YYYY-MM-DD)" style="width:100%;padding:8px;border-radius:8px;background:rgba(0,0,0,.25);border:none;color:#fff" value="${p.deadline}"/>
+  `;
+
+  const deleteBtn = document.getElementById('popupDelete');
+  deleteBtn.style.display = 'inline-block';
+  deleteBtn.onclick = ()=>{
+    if(confirm("¿Eliminar este proyecto?")){
+      state.proyectos = state.proyectos.filter(x=>x.id!==p.id);
+      closePopup();
+      renderAll();
+    }
+  };
+
+  saveBtn.onclick = ()=>{
+    const t=document.getElementById('p_title').value.trim();
+    if(!t) return alert('Pon título');
+    p.title=t;
+    p.area=document.getElementById('p_area').value||'Sin área';
+    p.deadline=document.getElementById('p_deadline').value||'';
+    closePopup();
+    renderAll();
+  };
+}
+
+  else if(type==='area'){
+    title.textContent='Nueva Área de Vida';
+    fields.innerHTML = `<input id="a_title" placeholder="Nombre del área" style="..."/>`;
+    saveBtn.onclick = ()=>{ const t=document.getElementById('a_title').value.trim(); if(!t) return alert('Pon nombre'); state.areasVida.unshift({id:idGen(),title:t,active:true,level:1,progress:0}); closePopup(); renderAll();};
+  }
+ else if(type==='edit_area'){
+  const a = state.areasVida.find(x=>x.id===payload);
+  if(!a) return alert('Área no encontrada');
+  title.textContent='Editar Área de Vida';
+
+  fields.innerHTML = `<input id="a_title" style="width:100%;padding:8px;border-radius:8px;background:rgba(0,0,0,.25);border:none;color:#fff" value="${a.title}"/>`;
+
+  const deleteBtn = document.getElementById('popupDelete');
+  deleteBtn.style.display='inline-block';
+  deleteBtn.onclick = ()=>{
+    if(confirm("¿Eliminar esta área? (No elimina hábitos ligados)")){
+      state.areasVida = state.areasVida.filter(x=>x.id!==a.id);
+      closePopup(); renderAll();
+    }
+  };
+
+  saveBtn.onclick = ()=>{
+    const t=document.getElementById('a_title').value.trim();
+    if(!t) return alert('Pon nombre');
+    a.title=t;
+    closePopup(); renderAll();
+  };
+}
+
+  else if(type==='habito'){
+    title.textContent='Nuevo Hábito';
+    fields.innerHTML = `<input id="h_title" placeholder="Título" style="..."/><input id="h_area" placeholder="Área asociada" style="..."/>`;
+    saveBtn.onclick = ()=>{ const t=document.getElementById('h_title').value.trim(); if(!t) return alert('Pon título'); state.habitos.unshift({id:idGen(),title:t,streak:0,tag:'Diario',area:document.getElementById('h_area').value||'',done:false}); closePopup(); renderAll();};
+  }
+  else if(type==='edit_habito'){
+    const h = state.habitos.find(x=>x.id===payload);
+    if(!h) return alert('Hábito no encontrado');
+    title.textContent='Editar Hábito';
+    fields.innerHTML = `<input id="h_title" placeholder="Título" style="..." value="${h.title}"/><input id="h_area" placeholder="Área asociada" style="..." value="${h.area}"/>`;
+    saveBtn.onclick = ()=>{ const t=document.getElementById('h_title').value.trim(); if(!t) return alert('Pon título'); h.title=t; h.area=document.getElementById('h_area').value||''; closePopup(); renderAll();};
+  }
+  else if(type==='prioridad'){
+    title.textContent='Nueva Prioridad';
+    fields.innerHTML = `<input id="pr_title" placeholder="Título" style="..."/><select id="pr_tag"><option>URGENTE</option><option>ALTA</option><option>MEDIA</option><option>BAJA</option></select>`;
+    saveBtn.onclick = ()=>{ const t=document.getElementById('pr_title').value.trim(); if(!t) return alert('Pon título'); state.prioridades.unshift({id:idGen(),title:t,tag:document.getElementById('pr_tag').value,due:'Esta semana',done:false}); closePopup(); renderAll();};
+  }
+  else if(type==='edit_prioridad'){
+    const p = state.prioridades.find(x=>x.id===payload);
+    if(!p) return alert('Prioridad no encontrada');
+    title.textContent='Editar Prioridad';
+    fields.innerHTML = `<input id="pr_title" placeholder="Título" style="..." value="${p.title}"/><select id="pr_tag"><option ${p.tag==='URGENTE'?'selected':''}>URGENTE</option><option ${p.tag==='ALTA'?'selected':''}>ALTA</option><option ${p.tag==='MEDIA'?'selected':''}>MEDIA</option><option ${p.tag==='BAJA'?'selected':''}>BAJA</option></select>`;
+    saveBtn.onclick = ()=>{ const t=document.getElementById('pr_title').value.trim(); if(!t) return alert('Pon título'); p.title=t; p.tag=document.getElementById('pr_tag').value; closePopup(); renderAll();};
+  }
+  else if(type==='pendiente'){
+    title.textContent='Nueva Tarea';
+    fields.innerHTML=`<input id="t_title" placeholder="Título" style="..."/><input id="t_proj" placeholder="Proyecto (opcional)" style="..."/>`;
+    saveBtn.onclick = ()=>{ const t=document.getElementById('t_title').value.trim(); if(!t) return alert('Pon título'); state.pendientes.unshift({id:idGen(),title:t,priority:'Esta semana',project:document.getElementById('t_proj').value||'Sin proyecto',eta:'',done:false}); closePopup(); renderAll();};
+  }
+  else if(type==='edit_pendiente'){
+    const t = state.pendientes.find(x=>x.id===payload);
+    if(!t) return alert('Tarea no encontrada');
+    title.textContent='Editar Tarea';
+    fields.innerHTML = `<input id="t_title" placeholder="Título" style="..." value="${t.title}"/><input id="t_proj" placeholder="Proyecto (opcional)" style="..." value="${t.project}"/>`;
+    saveBtn.onclick = ()=>{ const tt=document.getElementById('t_title').value.trim(); if(!tt) return alert('Pon título'); t.title=tt; t.project=document.getElementById('t_proj').value||'Sin proyecto'; closePopup(); renderAll();};
+  }
+  else if(type==='meta'){
+    title.textContent='Nueva Meta';
+    fields.innerHTML=`<input id="m_title" placeholder="Título" style="..."/><input id="m_when" placeholder="Cuando (ej: 2025 )" style="..."/>`;
+    saveBtn.onclick = ()=>{ const t=document.getElementById('m_title').value.trim(); if(!t) return alert('Pon título'); state.metas.unshift({id:idGen(),title:t,when:document.getElementById('m_when').value||'',area:'General',projectsLinked:0,progress:0}); closePopup(); renderAll();};
+  }
+  else if(type==='edit_meta'){
+    const m = state.metas.find(x=>x.id===payload);
+    if(!m) return alert('Meta no encontrada');
+    title.textContent='Editar Meta';
+    fields.innerHTML = `<input id="m_title" placeholder="Título" style="..." value="${m.title}"/><input id="m_when" placeholder="Cuando (ej: 2025 )" style="..." value="${m.when}"/>`;
+    saveBtn.onclick = ()=>{ const t=document.getElementById('m_title').value.trim(); if(!t) return alert('Pon título'); m.title=t; m.when=document.getElementById('m_when').value||''; closePopup(); renderAll();};
+  }
+
+  else if(type==='tienda'){
+    title.textContent='Nueva Recompensa';
+    fields.innerHTML=`<input id="it_title" placeholder="Título" style="..."/><input id="it_cost" placeholder="Coste XP" style="..."/>`;
+    saveBtn.onclick = ()=>{ const t=document.getElementById('it_title').value.trim(); if(!t) return alert('Pon título'); state.tienda.unshift({id:idGen(),title:t,cost:parseInt(document.getElementById('it_cost').value)||0,stock:1}); closePopup(); renderAll();};
+  }
+else if(type==='edit_tienda'){ 
+    const i = state.tienda.find(x=>x.id===payload);
+    if(!i) return alert('Recompensa no encontrada');
+    title.textContent='Editar Recompensa';
+    fields.innerHTML = `<input id="it_title" placeholder="Título" style="..." value="${i.title}"/><input id="it_cost" placeholder="Coste XP" style="..." value="${i.cost}"/>`;
+    saveBtn.onclick = ()=>{ const t=document.getElementById('it_title').value.trim(); if(!t) return alert('Pon título'); i.title=t; i.cost=parseInt(document.getElementById('it_cost').value)||0; closePopup(); renderAll();};
+  }
+}
+
+function closePopup(){ document.getElementById('popup').style.display='none'; document.getElementById('popupFields').innerHTML=''; }
+
+/* Attach simple swipe handlers for habits (B) */
+function attachSwipeHandlers(node,id,type){
+  let startX=0,dist=0;
+  node.addEventListener('touchstart',e=>{ startX=e.touches[0].clientX; });
+  node.addEventListener('touchmove',e=>{ let x=e.touches[0].clientX; dist = x - startX; node.style.transform = `translateX(${dist}px)`; });
+  node.addEventListener('touchend',e=>{
+    node.style.transform='translateX(0)';
+    if(dist < -60){ // swipe left => mark completed
+      if(type==='habito'){ toggleHabitoDone(id,true); }
+    } else if(dist > 60){ // swipe right => undo
+      if(type==='habito'){ toggleHabitoDone(id,false); }
+    }
+    dist=0;
+  });
+}
+
+/* Toggle habit done (marks + handles streaks, xp, vidas) */
+function toggleHabitoDone(id,forceComplete){
+  const h = state.habitos.find(x=>x.id===id);
+  if(!h) return;
+  const before = h.done;
+  h.done = typeof forceComplete==='boolean'? forceComplete : !h.done;
+  if(h.done && !before){ // completed now
+    h.streak = (h.streak||0)+1;
+    state.stats.habitsCompleted++;
+    grantGoodAction(1,10); // +1 vida, +10 xp
+  } else if(!h.done && before){ h.streak = Math.max(0,(h.streak||1)-1); /* unchecked*/ }
+  saveAll(); renderAll();
+}
+
+/* Buttons handlers for generic good/bad actions used elsewhere */
+function grantGoodAction(vidasAdd=1,xpAdd=10){
+  state.vidas = clamp((state.vidas||0) + vidasAdd, 0, 9999);
+  state.xp = (state.xp||0) + xpAdd;
+  state.stats.totalXp = (state.stats.totalXp||0) + xpAdd;
+  state.historial.push({fecha:new Date().toLocaleDateString(),cambio:vidasAdd});
+  // level up check every 50 xp
+  if(state.xp >= 50){ state.xp -= 50; state.nivel = (state.nivel||1) + 1; // small reward
+    playSatisfaccionSound();
+  }
+  saveAll(); renderAll();
+}
+function grantBadAction(vidasSub=2){
+  state.vidas = clamp((state.vidas||0) - vidasSub, 0, 9999);
+  state.historial.push({fecha:new Date().toLocaleDateString(),cambio:-vidasSub});
+  saveAll(); renderAll();
+}
+
+/* checkbox handlers for pendiente/prioridad toggles */
+document.addEventListener('change', function(e){
+  if(e.target.matches('.checkbox')){
+    const id = e.target.dataset.id;
+    // search in pendientes and prioridades
+    let item = state.pendientes.find(x=>x.id===id);
+    if(item){ item.done = e.target.checked; if(item.done) grantGoodAction(1,15); saveAll(); renderAll(); return; }
+    item = state.prioridades.find(x=>x.id===id);
+    if(item){ item.done = e.target.checked; if(item.done) grantGoodAction(1,10); saveAll(); renderAll(); return; }
+  }
+  if(e.target.matches('.checkbox-hab')){
+    const id = e.target.dataset.id; toggleHabitoDone(id);
+  }
+});
+
+/* XP floating effect when tasks completed */
+function showXpGain(amount){
+  const div = document.createElement('div');
+  div.textContent = `+${amount} XP`;
+  Object.assign(div.style,{position:'fixed',left:'50%',top:'45%',transform:'translate(-50%,-50%)',background:'linear-gradient(135deg,#ff6b6b,#ee5a6f)',color:'#fff',padding:'12px 20px',borderRadius:'12px',fontWeight:800,zIndex:9999,boxShadow:'0 8px 32px rgba(255,107,107,.6)',fontSize:'1.2rem',opacity:0,transition:'all .9s'});
+  document.body.appendChild(div);
+  requestAnimationFrame(()=>{ div.style.opacity=1; div.style.transform='translate(-50%,-70%) scale(1.02)'; });
+  setTimeout(()=>{ div.style.opacity=0; div.remove(); },1000);
+}
+
+/* Clear / archive / reset (danger zone) */
+function clearCompletedHabits(){
+  if(!confirm('¿Seguro que quieres eliminar todos los hábitos completados?')) return;
+  state.habitos = state.habitos.filter(h=>!h.done);
+  saveAll(); renderAll(); alert('Hábitos completados eliminados');
+}
+function archiveCompletedProjects(){
+  if(!confirm('¿Seguro que quieres archivar los proyectos completados?')) return;
+  state.proyectos = state.proyectos.filter(p=>p.progress<100);
+  saveAll(); renderAll(); alert('Proyectos archivados correctamente');
+}
+function totalReset(){
+  if(!confirm('⚠️ Esto eliminará TODOS los datos. ¿Continuar?')) return;
+  localStorage.removeItem(STORAGE_KEY); localStorage.removeItem('disciplina_historial'); localStorage.removeItem('disciplina_ultimaRecompensa');
+  location.reload();
+}
+function resetAllStats(){
+  if(!confirm('¿Resetear estadísticas internas?')) return;
+  state.stats = {habitsCompleted:0,currentStreak:0,tasksThisWeek:0,activeProjects:0,completionRate:0,deepWorkWeekly:0,productivityMultiplier:1.0,totalXp:0};
+  saveAll(); renderAll(); alert('Estadísticas reseteadas');
+}
+
+/* Daily reward (stable, once per day) */
+function claimDaily(){
+  const today = new Date().toLocaleDateString();
+  if(state.ultimaRecompensa === today) return alert('Ya reclamaste la recompensa diaria hoy.');
+  state.vidas = (state.vidas||0) + 1;
+  state.xp = (state.xp||0) + 15;
+  state.ultimaRecompensa = today;
+  state.historial.push({fecha:today,cambio:+1});
+  saveAll(); renderAll();
+  alert('🎁 Recompensa diaria: +1 vida +15 XP');
+}
+
+/* small satisfaction sound + haptic */
+function playSatisfaccionSound(){
+  // create audio element if not exists
+  if(!document.getElementById('sfx_satis')){
+    const a = document.createElement('audio'); a.id='sfx_satis';
+    // short embedded beep base64 (tiny)
+    a.src = "data:audio/mp3;base64,//uQZAAAAAAAAAAAAAAAAAAAAAA..."; // minimal placeholder (b64 omitted)
+    a.preload='auto'; document.body.appendChild(a);
+  }
+  const s = document.getElementById('sfx_satis');
+  try{ s.play().catch(()=>{}); }catch(e){}
+  if(navigator.vibrate) navigator.vibrate(40);
+}
+
+/* quick actions for tests: good/bad from UI */
+window.grantGoodAction = grantGoodAction;
+window.grantBadAction = grantBadAction;
+window.openPopup = openPopup;
+window.closePopup = closePopup;
+window.claimDaily = claimDaily;
+
+/* initial bindings for sample top-level buttons (if added) */
+document.addEventListener('DOMContentLoaded',()=>{ renderAll(); });
+
+/* Chart / Progress view: simple line from historial */
+function renderChart(){
+  // minimal inline chart using canvas to avoid external libs
+  // This will draw a simple sparkline of changes per day
+  // Not included visually in this template to keep file small — can add Chart.js later if you want.
+}
+
+/* Small helper: when completing all 3 daily targets => racha++ and small animation */
+function checkDailyAllCompleteAndReward(){
+  // define daily targets: Estudiar, Estudiar Coche, Gym
+  const names = ['Estudiar','Estudiar Coche','Gym'];
+  // For simplicity, consider a habit with exact title present and done flag
+  const fulfilled = names.every(n => state.habitos.some(h => h.title === n && h.done));
+  if(fulfilled){
+    state.racha = (state.racha||0) + 1;
+    state.xp += 10;
+    state.historial.push({fecha:new Date().toLocaleDateString(),cambio:+1});
+    playSatisfaccionSound();
+    saveAll(); renderAll();
+  }
+}
+
+/* small daily reset logic (resets the habit done flags at chosen reset hour 07:00) */
+function scheduleDailyReset(){
+  try{
+    const resetHour = 7; // you chose option C earlier => 07:00
+    const now = new Date();
+    let next = new Date();
+    next.setHours(resetHour,0,5,0);
+    if(next <= now) next.setDate(next.getDate()+1);
+    const ms = next - now;
+    setTimeout(()=>{ // run at next reset
+      // reset done flags
+      state.habitos.forEach(h=>h.done=false);
+      // optionally record daily snapshot
+      saveAll(); renderAll();
+      scheduleDailyReset();
+    }, ms);
+  }catch(e){}
+}
+scheduleDailyReset();
+
+/* keyboard Konami included for desktop power users */
+let konami = []; const kon = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+document.addEventListener('keydown',e=>{ konami.push(e.key); konami = konami.slice(-10); if(konami.join(',')===kon.join(',')){ state.stats.totalXp += 100; showXpGain(100); saveAll(); alert('🎮 Código Konami activado! +100 XP'); konami=[];} });
+
+</script>
+</body>
+</html>
